@@ -16,3 +16,7 @@ postgres-data/
 .terraform/
 *.tfstate*
 .tfvars
+
+bahan/
+backups/
+test-results/
