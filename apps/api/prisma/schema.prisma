@@ -1,0 +1,491 @@
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+enum user_role {
+  superuser
+  admin
+}
+
+enum user_status {
+  active
+  disabled
+}
+
+enum website_status {
+  draft
+  active
+  inactive
+  archived
+}
+
+enum content_status {
+  draft
+  published
+  archived
+}
+
+enum section_key {
+  hero
+  about
+  vision_mission
+  leadership
+  statistics
+  gallery
+  activities
+  news
+  branches
+  contact
+  footer
+}
+
+model Users {
+  id                 String        @id @default(uuid())
+  email              String        @unique
+  passwordHash       String
+  name               String
+  role               String
+  status             String        @default("active")
+  lastLoginAt        DateTime?
+  passwordChangedAt  DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  deletedAt          DateTime?
+
+  refreshTokens      RefreshTokens[]
+  passwordResets     PasswordResetTokens[]
+  websiteAdmins      WebsiteAdmins[]
+
+  @@map("users")
+  @@index([role])
+  @@index([status])
+}
+
+model RefreshTokens {
+  id                String   @id @default(uuid())
+  userId            String
+  tokenHash         String   @unique
+  familyId          String
+  expiresAt         DateTime
+  absoluteExpiresAt DateTime
+  revokedAt         DateTime?
+  revokedReason     String?
+  lastUsedAt        DateTime?
+  ip                String?
+  userAgent         String?
+  user              Users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+model PasswordResetTokens {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      Users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_reset_tokens")
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model LoginAttempts {
+  id          String   @id @default(uuid())
+  email       String?
+  ip          String?
+  success     Boolean
+  attemptedAt DateTime @default(now())
+
+  @@map("login_attempts")
+  @@index([email, attemptedAt(sort: Desc)])
+  @@index([ip, attemptedAt(sort: Desc)])
+}
+
+model ActivityLogs {
+  id           String      @id @default(uuid())
+  actorUserId  String?
+  actorRole    user_role?
+  websiteId    String?
+  action       String
+  entityType   String?
+  entityId     String?
+  before       String?
+  after        String?
+  metadata     String?
+  ip           String?
+  userAgent    String?
+  requestId    String?
+  createdAt    DateTime    @default(now())
+
+  @@map("activity_logs")
+  @@index([createdAt(sort: Desc)])
+  @@index([websiteId, createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+}
+
+model Websites {
+  id         String         @id @default(uuid())
+  slug       String         @unique
+  name       String
+  status     String   @default("draft")
+  createdBy  String?
+  archivedAt DateTime?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  deletedAt  DateTime?
+
+  settings                   WebsiteSettings?
+  domains                    Domains[]
+  websiteAdmins              WebsiteAdmins[]
+  websiteSections            WebsiteSections[]
+  news                       News[]
+  activities                 Activities[]
+  galleries                  Galleries[]
+  galleryItems               GalleryItems[]
+  branches                   Branches[]
+  leadershipMembers          LeadershipMembers[]
+  media                      Media[]
+  mediaReferences            MediaReferences[]
+  slugRedirects              SlugRedirects[]
+  pageViews                  PageViews[]
+
+  @@map("websites")
+  @@index([status])
+  @@index([deletedAt])
+}
+
+model Domains {
+  id          String       @id @default(uuid())
+  websiteId   String
+  hostname    String       @unique
+  type        String
+  isPrimary   Boolean      @default(false)
+  status      String
+  verifiedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  website     Websites     @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+
+  @@map("domains")
+  @@index([websiteId])
+}
+
+model WebsiteAdmins {
+  id          String     @id @default(uuid())
+  websiteId   String
+  userId      String
+  assignedBy  String
+  assignedAt  DateTime   @default(now())
+  revokedAt   DateTime?
+  website     Websites   @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+  user        Users      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("website_admins")
+  @@index([websiteId])
+  @@index([userId])
+}
+
+model WebsiteSettings {
+  id               String     @id @default(uuid())
+  websiteId        String     @unique
+  tagline          String?
+  metaTitle        String?
+  metaDescription String?
+  theme            String     @default("{}")
+  themeVersion     Int        @default(1)
+  updatedBy        String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  website          Websites   @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+
+  @@map("website_settings")
+}
+
+model WebsiteSections {
+  id           String            @id @default(uuid())
+  websiteId    String
+  sectionKey   section_key
+  sectionCode  String
+  sortOrder    Int
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  website      Websites          @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+  sectionContent SectionContents?
+
+  @@map("website_sections")
+  @@unique([websiteId, sectionKey])
+  @@unique([websiteId, sectionCode])
+  @@unique([websiteId, sortOrder])
+  @@index([websiteId, sortOrder])
+}
+
+model SectionContents {
+  id            String            @id @default(uuid())
+  sectionId     String            @unique
+  websiteId     String
+  publishedData String              @default("{}")
+  draftData     String?
+  version       Int               @default(1)
+  publishedAt   DateTime?
+  updatedBy     String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  section       WebsiteSections   @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+
+  @@map("section_contents")
+  @@index([websiteId])
+}
+
+model News {
+  id           String         @id @default(uuid())
+  websiteId    String
+  slug         String
+  title        String
+  excerpt      String?
+  bodyHtml     String         @default("")
+  category     String?
+  coverMediaId String?
+  status       content_status @default(draft)
+  publishedAt  DateTime?
+  createdBy    String?
+  updatedBy    String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  deletedAt    DateTime?
+
+  website    Websites @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+  coverMedia Media?   @relation(fields: [coverMediaId], references: [id], onDelete: Restrict)
+
+  @@map("news")
+  @@index([websiteId, slug])
+  @@index([websiteId, status, publishedAt(sort: Desc)])
+  @@index([websiteId, category])
+  @@index([deletedAt])
+}
+
+model Activities {
+  id              String         @id @default(uuid())
+  websiteId       String
+  slug            String
+  title           String
+  summary         String?
+  descriptionHtml String         @default("")
+  location        String?
+  startAt         DateTime
+  endAt           DateTime?
+  coverMediaId    String?
+  status          content_status @default(draft)
+  publishedAt     DateTime?
+  createdBy       String?
+  updatedBy       String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  deletedAt       DateTime?
+
+  website    Websites @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+  coverMedia Media?   @relation(fields: [coverMediaId], references: [id], onDelete: Restrict)
+
+  @@map("activities")
+  @@index([websiteId, slug])
+  @@index([websiteId, status, startAt])
+  @@index([deletedAt])
+}
+
+model Galleries {
+  id           String         @id @default(uuid())
+  websiteId    String
+  slug         String
+  title        String
+  description  String?
+  coverMediaId String?
+  status       content_status @default(draft)
+  sortOrder    Int            @default(0)
+  publishedAt  DateTime?
+  createdBy    String?
+  updatedBy    String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  deletedAt    DateTime?
+
+  website    Websites      @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+  coverMedia Media?        @relation(fields: [coverMediaId], references: [id], onDelete: Restrict)
+  items      GalleryItems[]
+
+  @@unique([id, websiteId])
+  @@map("galleries")
+  @@index([websiteId, slug])
+  @@index([websiteId, status, sortOrder])
+  @@index([deletedAt])
+}
+
+model GalleryItems {
+  id        String    @id @default(uuid())
+  websiteId String
+  galleryId String
+  mediaId   String
+  caption   String?
+  altText   String
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  website Websites  @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+  gallery Galleries @relation(fields: [galleryId, websiteId], references: [id, websiteId], onDelete: Restrict)
+  media   Media     @relation(fields: [mediaId, websiteId], references: [id, websiteId], onDelete: Restrict)
+
+  @@map("gallery_items")
+  @@index([galleryId, sortOrder])
+  @@index([mediaId])
+  @@index([deletedAt])
+}
+
+model Branches {
+  id              String         @id @default(uuid())
+  websiteId       String
+  slug            String
+  name            String
+  region          String?
+  descriptionHtml String         @default("")
+  imageMediaId    String?
+  address         String?
+  contact         String           @default("{}")
+  status          content_status @default(draft)
+  sortOrder       Int            @default(0)
+  publishedAt     DateTime?
+  createdBy       String?
+  updatedBy       String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  deletedAt       DateTime?
+
+  website    Websites @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+  imageMedia Media?   @relation(fields: [imageMediaId], references: [id], onDelete: Restrict)
+
+  @@map("branches")
+  @@index([websiteId, slug])
+  @@index([websiteId, status, region])
+  @@index([deletedAt])
+}
+
+model LeadershipMembers {
+  id           String         @id @default(uuid())
+  websiteId    String
+  name         String
+  position     String
+  group        String?
+  photoMediaId String?
+  bio          String?
+  quote        String?
+  status       content_status @default(draft)
+  publishedAt  DateTime?
+  sortOrder    Int            @default(0)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  deletedAt    DateTime?
+
+  website    Websites @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+  photoMedia Media?   @relation(fields: [photoMediaId], references: [id], onDelete: Restrict)
+
+  @@map("leadership_members")
+  @@index([websiteId, status, sortOrder])
+  @@index([deletedAt])
+}
+
+model Media {
+  id             String    @id @default(uuid())
+  websiteId      String
+  storageKey     String    @unique
+  bucket         String
+  originalFilename String
+  mimeType       String
+  extension      String
+  sizeBytes      BigInt
+  width          Int?
+  height         Int?
+  checksumSha256 String
+  altText        String?
+  variants       String      @default("{}")
+  uploadedBy     String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  website          Websites          @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+  newsCovers       News[]
+  activityCovers   Activities[]
+  galleryCovers    Galleries[]
+  branchImages     Branches[]
+  leadershipPhotos LeadershipMembers[]
+  galleryItems     GalleryItems[]
+  references       MediaReferences[]
+
+  @@unique([id, websiteId])
+  @@map("media")
+  @@index([websiteId, createdAt(sort: Desc)])
+  @@index([websiteId, mimeType])
+  @@index([deletedAt])
+}
+
+model MediaReferences {
+  id         String   @id @default(uuid())
+  websiteId  String
+  mediaId    String
+  entityType String
+  entityId   String
+  fieldPath  String
+  createdAt  DateTime @default(now())
+
+  website Websites @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+  media   Media    @relation(fields: [mediaId, websiteId], references: [id, websiteId], onDelete: Restrict)
+
+  @@unique([mediaId, entityType, entityId, fieldPath])
+  @@map("media_references")
+  @@index([mediaId])
+  @@index([websiteId, entityType, entityId])
+}
+
+model SlugRedirects {
+  id         String   @id @default(uuid())
+  websiteId  String
+  entityType String
+  fromSlug   String
+  toSlug     String
+  createdBy  String?
+  createdAt  DateTime @default(now())
+
+  website Websites @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+
+  @@unique([websiteId, entityType, fromSlug])
+  @@map("slug_redirects")
+  @@index([websiteId, entityType, toSlug])
+}
+
+model PageViews {
+  id        String   @id @default(uuid())
+  websiteId String
+  date      DateTime
+  kind      String
+  count     Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  website Websites @relation(fields: [websiteId], references: [id], onDelete: Restrict)
+
+  @@unique([websiteId, date, kind])
+  @@map("page_views")
+  @@index([websiteId, date])
+}

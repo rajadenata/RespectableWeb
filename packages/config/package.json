@@ -1,0 +1,13 @@
+{
+  "name": "@respectable/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./tsconfig.json",
+  "exports": {
+    "./tsconfig": "./tsconfig.json",
+    "./tsconfig.base": "./tsconfig.base.json",
+    "./eslint": "./eslint.config.mjs",
+    "./prettier": "./prettier.config.mjs"
+  }
+}

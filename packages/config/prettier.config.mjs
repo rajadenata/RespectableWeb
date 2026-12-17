@@ -1,0 +1,7 @@
+export default {
+  semi: false,
+  trailingComma: "all",
+  printWidth: 100,
+  singleQuote: true,
+  plugins: [],
+};

@@ -1,0 +1,33 @@
+{
+  "name": "respectable-generation",
+  "private": true,
+  "packageManager": "pnpm@10.18.0",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "turbo run dev --filter=respectable-web --filter=respectable-api",
+    "dev:web": "turbo run dev --filter=respectable-web",
+    "dev:api": "turbo run dev --filter=respectable-api",
+    "dev:local": "node scripts/dev-local.mjs",
+    "trim:curtains": "node scripts/trim-curtains.mjs",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:integration": "turbo run test:integration",
+    "test:e2e": "turbo run test:e2e",
+    "test:a11y": "turbo run test:a11y",
+    "db:migrate": "turbo run db:migrate",
+    "db:seed": "turbo run db:seed",
+    "db:studio": "turbo run db:studio",
+    "openapi:generate": "turbo run openapi:generate",
+    "openapi:check": "turbo run openapi:check"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "prettier": "^3.6.0",
+    "turbo": "^2.5.0"
+  }
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "baak",
+    "name": "BAAK Gunadarma",
+    "url": "https://baak.gunadarma.ac.id/",
+    "selector": "h2.entry-title a, .post-title a, article h2 a",
+    "active": true
+  },
+  {
+    "id": "fti",
+    "name": "FTI Gunadarma",
+    "url": "https://fti.gunadarma.ac.id/",
+    "selector": "h2 a, .entry-title a, article h2 a",
+    "active": true
+  },
+  {
+    "id": "lepkom",
+    "name": "LEPKOM Gunadarma",
+    "url": "https://lepkom.gunadarma.ac.id/",
+    "selector": "h3 a, h2 a, .news-title a",
+    "active": true
+  }
+]

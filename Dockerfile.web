@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+
+FROM node:20-bookworm-slim AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/web/package.json apps/web/package.json
+COPY packages/shared/package.json packages/shared/package.json
+COPY packages/ui/package.json packages/ui/package.json
+COPY packages/config/package.json packages/config/package.json
+RUN npm ci
+
+FROM deps AS build
+COPY . .
+RUN npx tsc -p packages/shared/tsconfig.json --noEmit false --outDir packages/shared/dist --declaration \
+ && npm run build -w respectable-web
+
+FROM node:20-bookworm-slim AS runner
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=deps /app/package.json ./package.json
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=deps /app/apps/web/package.json ./apps/web/package.json
+COPY --from=build /app/apps/web/.next ./apps/web/.next
+COPY --from=build /app/apps/web/public ./apps/web/public
+COPY --from=build /app/packages/shared/package.json ./packages/shared/package.json
+COPY --from=build /app/packages/shared/dist ./packages/shared/dist
+COPY --from=build /app/packages/config/tsconfig.base.json ./packages/config/tsconfig.base.json
+COPY --from=build /app/packages/ui/src/theme/tokens.css ./packages/ui/src/theme/tokens.css
+WORKDIR /app/apps/web
+EXPOSE 3000
+CMD ["npm", "run", "start"]

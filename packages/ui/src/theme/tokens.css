@@ -1,0 +1,17 @@
+:root {
+  --color-primary: #7a1f27;
+  --color-primary-dark: #4a1216;
+  --color-primary-soft: #9c2f3a;
+  --color-accent: #c5a059;
+  --color-accent-soft: #e3c483;
+  --color-surface: #faf7f0;
+  --color-ink: #16211d;
+  --color-muted: #5b6b66;
+
+  --font-body: "Poppins", sans-serif;
+  --font-heading: "Poppins", sans-serif;
+  --font-quote: "Amiri", serif;
+
+  --radius: 0.75rem;
+  --container: 1200px;
+}

@@ -1,0 +1,62 @@
+name: respectable-generation
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-respectable}
+      POSTGRES_USER: ${POSTGRES_USER:-respectable}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib di .env.production}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-respectable} -d ${POSTGRES_DB:-respectable}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    build:
+      context: ../..
+      dockerfile: Dockerfile.api
+      target: build
+    env_file: ../../.env.production
+    command: npx prisma migrate deploy --schema apps/api/prisma/schema.prisma
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ../..
+      dockerfile: Dockerfile.api
+      target: runner
+    env_file: ../../.env.production
+    ports:
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - media:/app/apps/api/storage/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../..
+      dockerfile: Dockerfile.web
+      target: runner
+    env_file: ../../.env.production
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  media:

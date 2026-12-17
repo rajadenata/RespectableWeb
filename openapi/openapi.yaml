@@ -1,0 +1,60 @@
+openapi: 3.1.0
+info:
+  title: Respectable Generation API
+  version: 0.1.0
+  summary: Rancangan kontrak M0 (autentikasi). Lengkapi path CMS/publik pada M1–M3.
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local development
+paths:
+  /auth/login:
+    post:
+      summary: Login Admin/Superuser
+      responses:
+        "201":
+          description: Sukses
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /auth/refresh:
+    post:
+      summary: Rotasi sesi
+      responses:
+        "200":
+          description: Sukses
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /auth/logout:
+    post:
+      summary: Cabut family dan hapus cookie
+      responses:
+        "204":
+          description: Sukses tanpa body
+  /auth/me:
+    get:
+      summary: Profil dan role pengguna
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Sukses
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+components:
+  schemas:
+    ApiResponse:
+      type: object
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { type: object }
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
